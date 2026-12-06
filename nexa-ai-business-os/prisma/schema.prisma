@@ -1,0 +1,57 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+enum TaskStatus { DRAFT QUEUED RUNNING WAITING_APPROVAL COMPLETED FAILED CANCELLED }
+enum ApprovalStatus { PENDING APPROVED REJECTED EXPIRED }
+enum AgentStatus { ACTIVE PAUSED }
+enum CampaignStatus { DRAFT READY_FOR_APPROVAL APPROVED RUNNING PAUSED COMPLETED }
+enum ProjectStatus { IDEA PLANNING BUILDING REVIEW READY DEPLOYED ARCHIVED }
+enum OpportunityStatus { NEW REVIEWED WATCHLIST SELECTED DISMISSED }
+model User { id String @id @default(cuid()); email String @unique; name String?; createdAt DateTime @default(now()); tasks Task[]; approvals Approval[]; projects Project[] }
+model Agent { id String @id @default(cuid()); slug String @unique; name String; role String; description String; systemPrompt String @db.Text; status AgentStatus @default(ACTIVE); createdAt DateTime @default(now()); tasks Task[] }
+model Task { id String @id @default(cuid()); title String; input String @db.Text; output String? @db.Text; status TaskStatus @default(DRAFT); kind String; agentId String?; agent Agent? @relation(fields:[agentId], references:[id]); userId String?; user User? @relation(fields:[userId], references:[id]); createdAt DateTime @default(now()); updatedAt DateTime @updatedAt; approval Approval?; events TaskEvent[] }
+model TaskEvent { id String @id @default(cuid()); taskId String; task Task @relation(fields:[taskId], references:[id], onDelete:Cascade); event String; detail String? @db.Text; createdAt DateTime @default(now()) }
+model Approval { id String @id @default(cuid()); taskId String @unique; task Task @relation(fields:[taskId], references:[id], onDelete:Cascade); status ApprovalStatus @default(PENDING); actionType String; payload Json; reason String; decidedById String?; decidedBy User? @relation(fields:[decidedById], references:[id]); decidedAt DateTime?; expiresAt DateTime?; createdAt DateTime @default(now()) }
+model Project { id String @id @default(cuid()); name String; description String @db.Text; prompt String @db.Text; status ProjectStatus @default(IDEA); stack Json?; ownerId String?; owner User? @relation(fields:[ownerId], references:[id]); createdAt DateTime @default(now()); updatedAt DateTime @updatedAt }
+model ProductOpportunity { id String @id @default(cuid()); name String; category String; market String; source String?; sourceUrl String?; demandScore Int @default(0); competitionScore Int @default(0); marginScore Int @default(0); riskScore Int @default(0); estimatedPrice Float?; estimatedCost Float?; evidence String @db.Text; status OpportunityStatus @default(NEW); createdAt DateTime @default(now()) }
+model Campaign { id String @id @default(cuid()); name String; platform String; market String; objective String; dailyBudget Float; totalBudget Float; status CampaignStatus @default(DRAFT); creative Json?; targeting Json?; externalCampaignId String?; createdAt DateTime @default(now()); updatedAt DateTime @updatedAt }
+model AuditLog { id String @id @default(cuid()); actor String; action String; resourceType String; resourceId String?; detail Json?; createdAt DateTime @default(now()) }
+
+
+enum AffiliateStatus { PENDING ACTIVE SUSPENDED }
+enum CommissionStatus { PENDING APPROVED REJECTED PAID }
+
+model AffiliateProfile {
+  id           String @id @default(cuid())
+  userId       String @unique
+  referralCode String @unique
+  status       AffiliateStatus @default(PENDING)
+  referrals    AffiliateReferral[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model AffiliateReferral {
+  id          String @id @default(cuid())
+  affiliateId String
+  affiliate   AffiliateProfile @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  referredUserId String? @unique
+  source      String?
+  status      String @default("PENDING")
+  commissions AffiliateCommission[]
+  createdAt   DateTime @default(now())
+  @@index([affiliateId, createdAt])
+}
+
+model AffiliateCommission {
+  id          String @id @default(cuid())
+  referralId  String
+  referral    AffiliateReferral @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  amount      Decimal @db.Decimal(18,2)
+  currency    String @default("IDR")
+  status      CommissionStatus @default(PENDING)
+  paymentReference String?
+  approvedAt  DateTime?
+  paidAt      DateTime?
+  createdAt   DateTime @default(now())
+  @@index([status, createdAt])
+}

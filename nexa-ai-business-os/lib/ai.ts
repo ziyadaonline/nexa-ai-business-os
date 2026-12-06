@@ -1,0 +1,2 @@
+import OpenAI from 'openai';const client=process.env.OPENAI_API_KEY?new OpenAI({apiKey:process.env.OPENAI_API_KEY}):null;
+export async function generateText(system:string,user:string){if(!client)throw new Error('OPENAI_API_KEY belum dikonfigurasi.');const r=await client.chat.completions.create({model:process.env.OPENAI_MODEL||'gpt-4.1-mini',messages:[{role:'system',content:system},{role:'user',content:user}],temperature:.4});return r.choices[0]?.message?.content||'No output';}

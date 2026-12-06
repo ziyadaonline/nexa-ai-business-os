@@ -1,0 +1,1 @@
+import {NextResponse} from 'next/server';import {db} from '@/lib/db';import {isAuthorized} from '@/lib/auth';export async function GET(req:Request){if(!isAuthorized(req))return NextResponse.json({error:'Unauthorized'},{status:401});const items=await db.approval.findMany({where:{status:'PENDING'},include:{task:true},orderBy:{createdAt:'asc'}});return NextResponse.json({items})}

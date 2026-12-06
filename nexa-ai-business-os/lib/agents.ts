@@ -1,0 +1,1 @@
+import {db} from '@/lib/db';import {generateText} from '@/lib/ai';export async function runAgent(slug:string,input:string){const agent=await db.agent.findUnique({where:{slug}});if(!agent||agent.status!=='ACTIVE')throw new Error('AI employee unavailable');return {agent,output:await generateText(agent.systemPrompt,input)};}

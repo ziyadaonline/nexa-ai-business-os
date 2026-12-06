@@ -1,0 +1,1 @@
+import {ApprovalList} from '@/components/approval-list';export default function Page(){return <div className="page"><small className="kicker">FOUNDER CONTROL</small><h1>Approval center</h1><p>Review high-impact actions. AI drafts do not grant permission to deploy, publish, spend, purchase, or contact customers.</p><ApprovalList/></div>}

@@ -1,0 +1,1 @@
+import crypto from 'node:crypto';export function isAuthorized(req:Request){const s=process.env.NEXA_ADMIN_TOKEN,t=req.headers.get('x-nexa-admin-token')||'';if(!s||!t)return false;const a=Buffer.from(s),b=Buffer.from(t);return a.length===b.length&&crypto.timingSafeEqual(a,b);}
